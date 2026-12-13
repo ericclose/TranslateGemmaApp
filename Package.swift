@@ -12,11 +12,11 @@ let package = Package(
         .executable(name: "BatchTest", targets: ["BatchTest"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/ml-explore/mlx-swift.git", exact: "0.31.3"),
-        .package(url: "https://github.com/ml-explore/mlx-swift-lm.git", from: "3.31.3"),
-        .package(url: "https://github.com/huggingface/swift-transformers", from: "1.3.2"),
-        .package(url: "https://github.com/huggingface/swift-huggingface.git", from: "0.9.0"),
-        .package(url: "https://github.com/nalexn/ViewInspector.git", from: "0.10.1"),
+        .package(url: "https://github.com/ml-explore/mlx-swift.git", from: "0.33.1"),
+        .package(url: "https://github.com/ml-explore/mlx-swift-lm.git", from: "3.33.0"),
+        .package(url: "https://github.com/huggingface/swift-transformers", from: "1.4.0"),
+        .package(url: "https://github.com/huggingface/swift-huggingface.git", from: "1.0.2"),
+        .package(url: "https://github.com/nalexn/ViewInspector.git", from: "0.10.5"),
     ],
     targets: [
         .target(
@@ -24,7 +24,6 @@ let package = Package(
             dependencies: [
                 .product(name: "MLX", package: "mlx-swift"),
                 .product(name: "MLXLLM", package: "mlx-swift-lm"),
-                .product(name: "MLXHuggingFace", package: "mlx-swift-lm"),
                 .product(name: "Tokenizers", package: "swift-transformers"),
                 .product(name: "HuggingFace", package: "swift-huggingface"),
             ]

@@ -34,7 +34,7 @@ final class IntegrationTests: XCTestCase {
         """
         try mdContent.write(to: tempFile, atomically: true, encoding: .utf8)
         
-        controller.addFiles([tempFile], defaultTargetLang: "Chinese (Simplified)")
+        controller.addFiles([tempFile], sourceLang: nil, targetLang: "Chinese (Simplified)")
         await controller.runBatch(translationService: service, selectedModelId: modelId)
         
         let outputURL = tempFile.deletingLastPathComponent().appendingPathComponent("test.zh.md")
@@ -65,7 +65,7 @@ final class IntegrationTests: XCTestCase {
         """
         try srtContent.write(to: tempFile, atomically: true, encoding: .utf8)
         
-        controller.addFiles([tempFile], defaultTargetLang: "Chinese (Simplified)")
+        controller.addFiles([tempFile], sourceLang: nil, targetLang: "Chinese (Simplified)")
         XCTAssertEqual(controller.tasks.count, 1)
         XCTAssertEqual(controller.tasks[0].status, .pending)
         
@@ -90,7 +90,7 @@ final class IntegrationTests: XCTestCase {
         let txtContent = "Hello. This is a text file that should not be empty after translation. The pipeline should correctly yield chunks and write them properly."
         try txtContent.write(to: tempFile, atomically: true, encoding: .utf8)
         
-        controller.addFiles([tempFile], defaultTargetLang: "Chinese (Simplified)")
+        controller.addFiles([tempFile], sourceLang: nil, targetLang: "Chinese (Simplified)")
         await controller.runBatch(translationService: service, selectedModelId: modelId)
         
         let outputURL = tempFile.deletingLastPathComponent().appendingPathComponent("test.zh.txt")

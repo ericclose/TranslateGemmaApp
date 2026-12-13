@@ -83,7 +83,8 @@ record_step "Metal Kernel Compilation" "$S3_START"
 # 4. Copy binary and Resources
 echo "🚚 Step 4: Copying binaries and resources..."
 S4_START=$(get_time)
-cp ".build/release/${APP_NAME}" "${APP_BUNDLE}/Contents/MacOS/"
+BIN_DIR=$(swift build -c release --show-bin-path)
+cp "${BIN_DIR}/${APP_NAME}" "${APP_BUNDLE}/Contents/MacOS/"
 cp "Sources/TranslateGemmaApp/Resources/Info.plist" "${APP_BUNDLE}/Contents/"
 # Inject the chosen version into the bundle's Info.plist
 plutil -replace CFBundleShortVersionString -string "$VERSION" "${APP_BUNDLE}/Contents/Info.plist"
@@ -96,13 +97,16 @@ cp "build/default.metallib" "$MLX_BUNDLE/"
 # Keep a fallback copy alongside binary just in case
 cp "build/default.metallib" "${APP_BUNDLE}/Contents/MacOS/"
 
-# 4.1: Sandbox Hardening - Remove Xcode-specific RPATHs (Even if sandbox is disabled, this is good practice)
+# 4.1: Sandbox Hardening - Remove Xcode-specific RPATHs
 echo "🧹 Step 4.1: Cleaning up RPATHs..."
-XCODE_SWIFT_PATH="/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-6.2/macosx"
-install_name_tool -delete_rpath "$XCODE_SWIFT_PATH" "${APP_BUNDLE}/Contents/MacOS/${APP_NAME}" 2>/dev/null || true
+for RPATH in $(otool -l "${APP_BUNDLE}/Contents/MacOS/${APP_NAME}" | awk '/cmd LC_RPATH/{getline; getline; print $2}' | grep "^/Applications/Xcode" || true); do
+    install_name_tool -delete_rpath "$RPATH" "${APP_BUNDLE}/Contents/MacOS/${APP_NAME}"
+done
 
 # 4.2: Copy auxiliary bundles
-cp -r .build/release/*.bundle "${APP_BUNDLE}/Contents/Resources/" 2>/dev/null || true
+for BUNDLE in "${BIN_DIR}"/*.bundle; do
+    [ -e "$BUNDLE" ] && cp -r "$BUNDLE" "${APP_BUNDLE}/Contents/Resources/"
+done
 
 if [ ! -f "${APP_BUNDLE}/Contents/Resources/default.metallib" ]; then
     echo "❌ Error: metallib failed to copy."
@@ -134,7 +138,11 @@ echo "💿 Step 6: Creating DMG Disk Image..."
 S6_START=$(get_time)
 ln -s /Applications "${BUILD_DIR}/Applications"
 if [ -f "${DMG_NAME}" ]; then rm "${DMG_NAME}"; fi
-hdiutil create -volname "${APP_NAME}" -srcfolder "${BUILD_DIR}" -ov -format UDZO "${DMG_NAME}" > /dev/null
+if diskutil image create from --help >/dev/null 2>&1; then
+    diskutil image create from --format UDZO --volumeName "${APP_NAME}" "${BUILD_DIR}" "${DMG_NAME}" > /dev/null
+else
+    hdiutil create -volname "${APP_NAME}" -srcfolder "${BUILD_DIR}" -ov -format UDZO "${DMG_NAME}" > /dev/null
+fi
 record_step "DMG Image Creation" "$S6_START"
 
 TOTAL_END=$(get_time)

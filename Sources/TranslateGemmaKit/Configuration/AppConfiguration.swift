@@ -2,125 +2,50 @@ import Foundation
 import HuggingFace
 import os
 
-/// Centralized Resource Manager: Coordinates model paths, Metallib location, and logging configuration.
 public enum AppConfiguration {
-    
-    /// Unified subsystem name for logging
     public static let subsystem = "com.innovation.TranslateGemmaApp"
-    
     private static let hubPathKey = "com.innovation.TranslateGemmaApp.customHubPath"
-    
-    /// Gets the currently active Hub root path.
+
     public static var currentHubPath: URL {
-        if let savedPath = UserDefaults.standard.string(forKey: hubPathKey) {
-            return URL(fileURLWithPath: savedPath)
-        }
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        return home.appendingPathComponent(".cache/huggingface/hub")
+        UserDefaults.standard.string(forKey: hubPathKey).map(URL.init(fileURLWithPath:))
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".cache/huggingface/hub")
     }
-    
-    /// Dedicated session for all Hub operations, allowing progress sniffing.
-    public static let downloadSession: URLSession = URLSession(configuration: .default)
-    
-    /// Unified HubClient instance ensuring global cache path consistency.
+    public static let downloadSession = URLSession(configuration: .default)
     public static private(set) var hubClient: HubClient = createHubClient()
-    
     private static func createHubClient() -> HubClient {
-        let path = currentHubPath
-        try? FileManager.default.createDirectory(at: path, withIntermediateDirectories: true)
-        return HubClient(session: downloadSession, cache: HubCache(cacheDirectory: path))
+        let p = currentHubPath; try? FileManager.default.createDirectory(at: p, withIntermediateDirectories: true)
+        return HubClient(session: downloadSession, cache: HubCache(cacheDirectory: p))
     }
-    
-    /// Updates the unified Hub path and reinitializes HubClient.
     public static func updateHubPath(_ newPath: URL) {
         UserDefaults.standard.set(newPath.path, forKey: hubPathKey)
         hubClient = HubClient(session: downloadSession, cache: HubCache(cacheDirectory: newPath))
     }
-    
-    /// Resets to the default path (~/.cache/huggingface/hub).
-    public static func resetHubPath() {
-        UserDefaults.standard.removeObject(forKey: hubPathKey)
-        hubClient = createHubClient()
-    }
-    
-    /// Returns the modern Hub ID format (models--author--repo)
-    public static func getModernHubId(modelId: String) -> String {
-        return "models--" + modelId.replacingOccurrences(of: "/", with: "--")
-    }
-    
-    /// Thoroughly checks if a model is fully downloaded, supporting both legacy and modern layouts.
+    public static func resetHubPath() { UserDefaults.standard.removeObject(forKey: hubPathKey); hubClient = createHubClient() }
+    public static func getModernHubId(modelId: String) -> String { "models--" + modelId.replacingOccurrences(of: "/", with: "--") }
+
     public static func isModelFullyDownloaded(modelId: String) -> Bool {
         let path = getLocalModelPath(modelId: modelId)
-        
-        let essentialFiles = [
-            "config.json"
-        ]
-        
-        // 1. Check basic configuration files
-        for file in essentialFiles {
-            let fileURL = path.appendingPathComponent(file)
-            if !FileManager.default.fileExists(atPath: fileURL.path) {
-                return false
-            }
-        }
-        
-        // 1.5 Check for at least one tokenizer related file
-        let tokenizerFiles = ["tokenizer.json", "vocab.json", "tokenizer.model"]
-        var hasTokenizer = false
-        for file in tokenizerFiles {
-            if FileManager.default.fileExists(atPath: path.appendingPathComponent(file).path) {
-                hasTokenizer = true
-                break
-            }
-        }
-        if !hasTokenizer { return false }
-        
-        // 2. Check weight files (safetensors, bin, or index)
-        let weightFiles = [
-            "model.safetensors",
-            "model.safetensors.index.json",
-            "pytorch_model.bin",
-            "pytorch_model.bin.index.json",
-            "model.onnx"
-        ]
-        
-        for file in weightFiles {
-            if FileManager.default.fileExists(atPath: path.appendingPathComponent(file).path) {
-                return true
-            }
-        }
-        
-        return false
+        let fm = FileManager.default
+        let exists = { (f: String) in fm.fileExists(atPath: path.appendingPathComponent(f).path) }
+        guard exists("config.json"),
+              ["tokenizer.json", "vocab.json", "tokenizer.model"].contains(where: exists) else { return false }
+        return ["model.safetensors", "model.safetensors.index.json", "pytorch_model.bin", "pytorch_model.bin.index.json", "model.onnx"].contains(where: exists)
     }
-    
-    /// Gets the actual local path of a model, checking both legacy and modern layouts.
-    /// In modern layout, it resolves to the latest snapshot directory.
+
     public static func getLocalModelPath(modelId: String) -> URL {
-        let hubPath = currentHubPath
-        
-        // 1. Check for Modern layout: models--author--repo
-        let modernId = "models--" + modelId.replacingOccurrences(of: "/", with: "--")
-        let modernRepoPath = hubPath.appendingPathComponent(modernId)
-        let snapshotsPath = modernRepoPath.appendingPathComponent("snapshots")
-        
-        if FileManager.default.fileExists(atPath: snapshotsPath.path),
-           let snapshots = try? FileManager.default.contentsOfDirectory(atPath: snapshotsPath.path),
-           let latestSnapshot = snapshots.sorted().last {
-            return snapshotsPath.appendingPathComponent(latestSnapshot)
+        let hub = currentHubPath
+        let fm = FileManager.default
+        let modernId = getModernHubId(modelId: modelId)
+        let snapshotsPath = hub.appendingPathComponent(modernId).appendingPathComponent("snapshots")
+        if fm.fileExists(atPath: snapshotsPath.path),
+           let latest = (try? fm.contentsOfDirectory(atPath: snapshotsPath.path))?.sorted().last {
+            return snapshotsPath.appendingPathComponent(latest)
         }
-        
-        // 2. Check for Legacy layout: models/author/repo
-        let legacyPath = hubPath.appendingPathComponent("models").appendingPathComponent(modelId)
-        if FileManager.default.fileExists(atPath: legacyPath.path) {
-            return legacyPath
-        }
-        
-        // Fallback to modern naming if nothing exists
-        return hubPath.appendingPathComponent(modernId)
+        let legacy = hub.appendingPathComponent("models").appendingPathComponent(modelId)
+        return fm.fileExists(atPath: legacy.path) ? legacy : hub.appendingPathComponent(modernId)
     }
 }
 
-/// Standardized logger factory.
 public enum AppLogger {
     public static func service(_ category: String) -> Logger {
         Logger(subsystem: AppConfiguration.subsystem, category: category)

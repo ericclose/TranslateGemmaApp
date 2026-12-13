@@ -31,5 +31,6 @@ final class ModelManagerTests: XCTestCase {
         // Reset
         manager.resetToDefaultHubPath()
         XCTAssertEqual(manager.currentHubPath, AppConfiguration.currentHubPath.path)
+        XCTAssertEqual(manager.currentHubPath, originalPath)
     }
 }

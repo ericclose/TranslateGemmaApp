@@ -124,8 +124,8 @@ final class ParserTests: XCTestCase {
         }
         
         XCTAssertTrue(texts.contains("Header"))
-        XCTAssertTrue(texts.contains("Quote with "))
-        XCTAssertTrue(texts.contains("List item with "))
+        XCTAssertTrue(texts.contains("Quote with <ph id=\"0\"/>"))
+        XCTAssertTrue(texts.contains("List item with <ph id=\"0\"/>"))
         
         // Ensure URLs and Code are not in 'text' chunks
         XCTAssertFalse(texts.contains(where: { $0.contains("http://") }))
@@ -177,25 +177,17 @@ final class ParserTests: XCTestCase {
         
         let chunks = parser.parseForTranslation(content: markdown)
         
-        let texts = chunks.compactMap { chunk -> String? in
-            if case .text(let t, _) = chunk { return t }
+        let textChunks = chunks.compactMap { chunk -> (String, [String: String])? in
+            if case .text(let t, let phs) = chunk { return (t, phs) }
             return nil
         }
         
-        XCTAssertTrue(texts.contains("Press "))
-        XCTAssertTrue(texts.contains("Ctrl"))
-        XCTAssertTrue(texts.contains(" + "))
-        XCTAssertTrue(texts.contains("C"))
-        XCTAssertTrue(texts.contains(" to copy. "))
-        
-        let syntaxChunks = chunks.compactMap { chunk -> String? in
-            if case .syntax(let s) = chunk { return s }
-            return nil
-        }
-        
-        XCTAssertTrue(syntaxChunks.contains("<kbd>"))
-        XCTAssertTrue(syntaxChunks.contains("</kbd>"))
-        XCTAssertTrue(syntaxChunks.contains("<br/>"))
+        XCTAssertEqual(textChunks.count, 1)
+        XCTAssertEqual(textChunks[0].0, "Press <ph id=\"0\"/>Ctrl<ph id=\"1\"/> + <ph id=\"2\"/>C<ph id=\"3\"/> to copy. <ph id=\"4\"/>")
+        let placeholderValues = Set(textChunks[0].1.values)
+        XCTAssertTrue(placeholderValues.contains("<kbd>"))
+        XCTAssertTrue(placeholderValues.contains("</kbd>"))
+        XCTAssertTrue(placeholderValues.contains("<br/>"))
     }
     
     func testTablePreservation() {

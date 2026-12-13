@@ -6,103 +6,58 @@ public struct NativeTextEditor: NSViewRepresentable {
     var font: NSFont
     var textColor: NSColor = .labelColor
     var isReadOnly: Bool = false
-    
+
     public init(text: Binding<String>, font: NSFont, textColor: NSColor = .labelColor, isReadOnly: Bool = false) {
-        self._text = text
-        self.font = font
-        self.textColor = textColor
-        self.isReadOnly = isReadOnly
+        self._text = text; self.font = font; self.textColor = textColor; self.isReadOnly = isReadOnly
     }
-    
+
     public func makeNSView(context: Context) -> NSScrollView {
-        let scrollView = NSScrollView()
-        scrollView.hasVerticalScroller = true
-        scrollView.autohidesScrollers = true
-        scrollView.scrollerStyle = .overlay
-        scrollView.drawsBackground = false
-        
-        let textView = NSTextView()
-        textView.delegate = context.coordinator
-        textView.font = font
-        textView.textColor = textColor
-        textView.drawsBackground = false
-        textView.isRichText = false
-        textView.isHorizontallyResizable = false
-        textView.isVerticallyResizable = true
-        textView.autoresizingMask = [.width]
-        
-        // Configure behavior based on isReadOnly
-        textView.isEditable = !isReadOnly
-        textView.isSelectable = true // Always allow selection
-        
-        // Use standard text container settings
-        textView.textContainerInset = NSSize(width: 0, height: 0)
-        textView.textContainer?.lineFragmentPadding = 5
-        
-        scrollView.documentView = textView
-        return scrollView
+        let sv = NSScrollView()
+        sv.hasVerticalScroller = true; sv.autohidesScrollers = true; sv.scrollerStyle = .overlay; sv.drawsBackground = false
+        let tv = NSTextView()
+        tv.delegate = context.coordinator; tv.font = font; tv.textColor = textColor
+        tv.drawsBackground = false; tv.isRichText = false; tv.isHorizontallyResizable = false
+        tv.isVerticallyResizable = true; tv.autoresizingMask = [.width]
+        tv.isEditable = !isReadOnly; tv.isSelectable = true
+        tv.textContainerInset = .zero; tv.textContainer?.lineFragmentPadding = 5
+        sv.documentView = tv
+        return sv
     }
-    
+
     public func updateNSView(_ nsView: NSScrollView, context: Context) {
-        guard let textView = nsView.documentView as? NSTextView else { return }
-        
-        textView.isEditable = !isReadOnly
-        
-        let currentString = textView.string
-        if currentString != text {
-            let clipView = nsView.contentView
-            let documentHeight = textView.bounds.height
-            // Add a generous tolerance for bottom detection
-            let isAtBottom = clipView.bounds.maxY >= documentHeight - 50
-            
-            let selectedRange = textView.selectedRange()
-            
-            if !currentString.isEmpty && text.count > currentString.count && text.hasPrefix(currentString) {
-                // Efficiently append the difference to prevent full layout invalidation (fixes flicker)
-                let diff = String(text.dropFirst(currentString.count))
-                let attrString = NSAttributedString(string: diff, attributes: [
-                    .font: font,
-                    .foregroundColor: textColor
-                ])
-                textView.textStorage?.append(attrString)
+        guard let tv = nsView.documentView as? NSTextView else { return }
+        tv.isEditable = !isReadOnly
+        let current = tv.string
+        if current != text {
+            let isAtBottom = nsView.contentView.bounds.maxY >= tv.bounds.height - 50
+            let sel = tv.selectedRange()
+            if !current.isEmpty && text.utf8.count > current.utf8.count && text.hasPrefix(current) {
+                let diff = String(text.dropFirst(current.count))
+                tv.textStorage?.append(NSAttributedString(string: diff, attributes: [.font: font, .foregroundColor: textColor]))
             } else {
-                // Full string replacement
-                textView.string = text
-                textView.font = font
-                textView.textColor = textColor
+                tv.string = text; tv.font = font; tv.textColor = textColor
             }
-            
-            // Restore selection if valid
-            if selectedRange.location + selectedRange.length <= textView.string.utf16.count {
-                textView.setSelectedRange(selectedRange)
-            }
-            
-            if isAtBottom {
-                textView.scrollToEndOfDocument(nil)
-            }
+            if sel.location + sel.length <= tv.string.utf16.count { tv.setSelectedRange(sel) }
+            if isAtBottom { tv.scrollToEndOfDocument(nil) }
         } else {
-            if textView.font != font { textView.font = font }
-            if textView.textColor != textColor { textView.textColor = textColor }
+            if tv.font != font { tv.font = font }
+            if tv.textColor != textColor { tv.textColor = textColor }
         }
     }
-    
-    public func makeCoordinator() -> Coordinator {
-        Coordinator(self)
-    }
-    
+
+    public func makeCoordinator() -> Coordinator { Coordinator(self) }
+
     public class Coordinator: NSObject, NSTextViewDelegate {
         var parent: NativeTextEditor
         init(_ parent: NativeTextEditor) { self.parent = parent }
         public func textDidChange(_ notification: Notification) {
-            guard let textView = notification.object as? NSTextView else { return }
-            self.parent.text = textView.string
+            if let tv = notification.object as? NSTextView { parent.text = tv.string }
         }
     }
 }
 
 extension NSFont {
     public func rounded() -> NSFont? {
-        guard let descriptor = fontDescriptor.withDesign(.rounded) else { return nil }
-        return NSFont(descriptor: descriptor, size: pointSize)
+        fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: pointSize) }
     }
 }

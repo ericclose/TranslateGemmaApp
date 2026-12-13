@@ -2,131 +2,76 @@ import Foundation
 import NaturalLanguage
 
 public enum LanguageManager {
-    public static let supportedLanguages: [String] = [
-        "Arabic (Egypt)", "Arabic (Saudi Arabia)", "Bulgarian (Bulgaria)", "Bengali (Bangladesh)",
-        "Bengali (India)", "Catalan (Spain)", "Czech (Czechia)", "Danish (Denmark)",
-        "German (Germany)", "Greek (Greece)", "Spanish (Mexico)", "Estonian (Estonia)",
-        "Persian (Farsi)", "Finnish (Finland)", "Filipino (Tagalog)", "French (Canada)",
-        "French (France)", "Gujarati (India)", "Hebrew (Israel)", "Hindi (India)",
-        "Croatian (Croatia)","Hungarian (Hungary)", "Indonesian (Indonesia)", "Icelandic (Iceland)",
-        "Italian (Italy)", "Japanese (Japan)", "Kannada (India)", "Korean (South Korea)",
-        "Lithuanian (Lithuania)", "Latvian (Latvia)", "Malayalam (India)", "Marathi (India)",
-        "Dutch (Netherlands)", "Norwegian (Norway)", "Punjabi (India)", "Polish (Poland)",
-        "Portuguese (Brazil)", "Portuguese (Portugal)", "Romanian (Romania)", "Russian (Russia)",
-        "Slovak (Slovakia)", "Slovenian (Slovenia)", "Serbian (Serbia)", "Swedish (Sweden)",
-        "Swahili (Kenya)", "Swahili (Tanzania)", "Tamil (India)", "Telugu (India)",
-        "Thai (Thailand)", "Turkish (Turkey)", "Ukrainian (Ukraine)", "Urdu (Pakistan)",
-        "Vietnamese (Vietnam)", "Chinese (Simplified)", "Chinese (Traditional)", "Zulu (South Africa)",
-        "English"
-    ].sorted()
-
-    private static let nameToCode: [String: String] = [
-        "Arabic (Egypt)": "ar_EG",
-        "Arabic (Saudi Arabia)": "ar_SA",
-        "Bulgarian (Bulgaria)": "bg_BG",
-        "Bengali (Bangladesh)": "bn_BD",
-        "Bengali (India)": "bn_IN",
-        "Catalan (Spain)": "ca_ES",
-        "Czech (Czechia)": "cs_CZ",
-        "Danish (Denmark)": "da_DK",
-        "German (Germany)": "de_DE",
-        "Greek (Greece)": "el_GR",
-        "Spanish (Mexico)": "es_MX",
-        "Estonian (Estonia)": "et_EE",
-        "Persian (Farsi)": "fa_IR",
-        "Finnish (Finland)": "fi_FI",
-        "Filipino (Tagalog)": "fil_PH",
-        "French (Canada)": "fr_CA",
-        "French (France)": "fr_FR",
-        "Gujarati (India)": "gu_IN",
-        "Hebrew (Israel)": "he_IL",
-        "Hindi (India)": "hi_IN",
-        "Croatian (Croatia)": "hr_HR",
-        "Hungarian (Hungary)": "hu_HU",
-        "Indonesian (Indonesia)": "id_ID",
-        "Icelandic (Iceland)": "is_IS",
-        "Italian (Italy)": "it_IT",
-        "Japanese (Japan)": "ja_JP",
-        "Kannada (India)": "kn_IN",
-        "Korean (South Korea)": "ko_KR",
-        "Lithuanian (Lithuania)": "lt_LT",
-        "Latvian (Latvia)": "lv_LV",
-        "Malayalam (India)": "ml_IN",
-        "Marathi (India)": "mr_IN",
-        "Dutch (Netherlands)": "nl_NL",
-        "Norwegian (Norway)": "no_NO",
-        "Punjabi (India)": "pa_IN",
-        "Polish (Poland)": "pl_PL",
-        "Portuguese (Brazil)": "pt_BR",
-        "Portuguese (Portugal)": "pt_PT",
-        "Romanian (Romania)": "ro_RO",
-        "Russian (Russia)": "ru_RU",
-        "Slovak (Slovakia)": "sk_SK",
-        "Slovenian (Slovenia)": "sl_SI",
-        "Serbian (Serbia)": "sr_RS",
-        "Swedish (Sweden)": "sv_SE",
-        "Swahili (Kenya)": "sw_KE",
-        "Swahili (Tanzania)": "sw_TZ",
-        "Tamil (India)": "ta_IN",
-        "Telugu (India)": "te_IN",
-        "Thai (Thailand)": "th_TH",
-        "Turkish (Turkey)": "tr_TR",
-        "Ukrainian (Ukraine)": "uk_UA",
-        "Urdu (Pakistan)": "ur_PK",
-        "Vietnamese (Vietnam)": "vi_VN",
-        "Chinese (Simplified)": "zh_CN",
-        "Chinese (Traditional)": "zh_TW",
-        "Zulu (South Africa)": "zu_ZA",
-        "English": "en"
+    private static let table: [(name: String, code: String, short: String?)] = [
+        ("Arabic (Egypt)", "ar_EG", nil), ("Arabic (Saudi Arabia)", "ar_SA", nil),
+        ("Bulgarian (Bulgaria)", "bg_BG", nil), ("Bengali (Bangladesh)", "bn_BD", nil),
+        ("Bengali (India)", "bn_IN", nil), ("Catalan (Spain)", "ca_ES", nil),
+        ("Czech (Czechia)", "cs_CZ", nil), ("Danish (Denmark)", "da_DK", nil),
+        ("German (Germany)", "de_DE", "de"), ("Greek (Greece)", "el_GR", nil),
+        ("Spanish (Mexico)", "es_MX", "es"), ("Estonian (Estonia)", "et_EE", nil),
+        ("Persian (Farsi)", "fa_IR", nil), ("Finnish (Finland)", "fi_FI", nil),
+        ("Filipino (Tagalog)", "fil_PH", nil), ("French (Canada)", "fr_CA", nil),
+        ("French (France)", "fr_FR", "fr"), ("Gujarati (India)", "gu_IN", nil),
+        ("Hebrew (Israel)", "he_IL", nil), ("Hindi (India)", "hi_IN", nil),
+        ("Croatian (Croatia)", "hr_HR", nil), ("Hungarian (Hungary)", "hu_HU", nil),
+        ("Indonesian (Indonesia)", "id_ID", nil), ("Icelandic (Iceland)", "is_IS", nil),
+        ("Italian (Italy)", "it_IT", nil), ("Japanese (Japan)", "ja_JP", "ja"),
+        ("Kannada (India)", "kn_IN", nil), ("Korean (South Korea)", "ko_KR", "ko"),
+        ("Lithuanian (Lithuania)", "lt_LT", nil), ("Latvian (Latvia)", "lv_LV", nil),
+        ("Malayalam (India)", "ml_IN", nil), ("Marathi (India)", "mr_IN", nil),
+        ("Dutch (Netherlands)", "nl_NL", nil), ("Norwegian (Norway)", "no_NO", nil),
+        ("Punjabi (India)", "pa_IN", nil), ("Polish (Poland)", "pl_PL", nil),
+        ("Portuguese (Brazil)", "pt_BR", nil), ("Portuguese (Portugal)", "pt_PT", nil),
+        ("Romanian (Romania)", "ro_RO", nil), ("Russian (Russia)", "ru_RU", "ru"),
+        ("Slovak (Slovakia)", "sk_SK", nil), ("Slovenian (Slovenia)", "sl_SI", nil),
+        ("Serbian (Serbia)", "sr_RS", nil), ("Swedish (Sweden)", "sv_SE", nil),
+        ("Swahili (Kenya)", "sw_KE", nil), ("Swahili (Tanzania)", "sw_TZ", nil),
+        ("Tamil (India)", "ta_IN", nil), ("Telugu (India)", "te_IN", nil),
+        ("Thai (Thailand)", "th_TH", nil), ("Turkish (Turkey)", "tr_TR", nil),
+        ("Ukrainian (Ukraine)", "uk_UA", nil), ("Urdu (Pakistan)", "ur_PK", nil),
+        ("Vietnamese (Vietnam)", "vi_VN", nil), ("Chinese (Simplified)", "zh_CN", "zh"),
+        ("Chinese (Traditional)", "zh_TW", "zh-tw"), ("Zulu (South Africa)", "zu_ZA", nil),
+        ("English", "en", "en")
     ]
 
-    private static let shortMapping: [String: String] = [
-        "Chinese (Simplified)": "zh",
-        "Chinese (Traditional)": "zh-tw",
-        "English": "en",
-        "Japanese (Japan)": "ja",
-        "Korean (South Korea)": "ko",
-        "French (France)": "fr",
-        "German (Germany)": "de",
-        "Spanish (Mexico)": "es",
-        "Russian (Russia)": "ru"
-    ]
+    public static let supportedLanguages: [String] = table.map(\.name).sorted()
+    private static let nameToCode: [String: String] = Dictionary(uniqueKeysWithValues: table.map { ($0.name, $0.code) })
+    private static let codeToName: [String: String] = Dictionary(uniqueKeysWithValues: table.map { ($0.code, $0.name) })
+    private static let shortMapping: [String: String] = Dictionary(uniqueKeysWithValues: table.compactMap { t in t.short.map { (t.name, $0) } })
+    private static let enLocale = Locale(identifier: "en")
 
-    public static func getCode(for name: String) -> String {
-        return nameToCode[name] ?? name.lowercased()
-    }
+    public static func getCode(for name: String) -> String { nameToCode[name] ?? name.lowercased() }
 
     public static func getShortCode(for name: String) -> String {
-        return shortMapping[name] ?? String(name.prefix(2)).lowercased()
+        if let s = shortMapping[name] { return s }
+        if let code = nameToCode[name] { return code.lowercased().replacingOccurrences(of: "_", with: "-") }
+        return String(name.prefix(2)).lowercased()
     }
 
     public static func getName(for code: String) -> String? {
+        if let exact = codeToName[code] { return exact }
         if code == "zh-Hant" || code == "zh_TW" { return "Chinese (Traditional)" }
         if code.hasPrefix("zh") { return "Chinese (Simplified)" }
         if code.hasPrefix("en") { return "English" }
-        
-        let locale = Locale(identifier: "en")
-        return locale.localizedString(forLanguageCode: code)?.capitalized
+        return enLocale.localizedString(forLanguageCode: code)?.capitalized
+    }
+
+    public static func autoSwitchTarget(detected: String, currentTarget: String) -> String {
+        guard detected == currentTarget else { return currentTarget }
+        return detected == "English" ? "Chinese (Simplified)" : "English"
     }
 
     public static func detectLanguage(for text: String) -> String? {
         guard !text.isEmpty else { return nil }
-        let recognizer = NLLanguageRecognizer()
-        recognizer.processString(text)
-        guard let languageCode = recognizer.dominantLanguage?.rawValue else { return nil }
-        return getName(for: languageCode)
+        let r = NLLanguageRecognizer(); r.processString(text)
+        return r.dominantLanguage.flatMap { getName(for: $0.rawValue) }
     }
 
     public static func detectLanguageCode(for text: String) -> String {
-        let recognizer = NLLanguageRecognizer()
-        recognizer.processString(text)
-        
-        if let languageCode = recognizer.dominantLanguage?.rawValue {
-            if languageCode == "zh-Hant" { return "zh_TW" }
-            if languageCode.hasPrefix("zh") { return "zh_CN" }
-            return languageCode
-        }
-        
-        return "en"
+        let r = NLLanguageRecognizer(); r.processString(text)
+        guard let code = r.dominantLanguage?.rawValue else { return "en" }
+        if code == "zh-Hant" { return "zh_TW" }
+        if code.hasPrefix("zh") { return "zh_CN" }
+        return code
     }
 }
